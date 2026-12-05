@@ -1,18 +1,114 @@
-# MESH Codex Studio
+# MESH Codex Studio v0.3 — Model Routing
 
-Visual multi-agent development workspace powered by OpenAI Codex.
+기존 v0.2의 Git 작업 격리·변경 승인·에이전트 채팅을 유지하면서, 모델 자동 배정을 추가한 버전이야.
 
-## Source release
+## 모델 자동 배정
 
-The complete v0.3 source distribution is available as a ZIP in this repository once uploaded. It includes the local Node.js server, web UI, model routing, Git worktree safeguards, tests, Windows launchers, and documentation.
+- **균형(기본):** 단순 문구·오타 변경은 Fast, 일반 디버깅/기능은 Balanced, 인증/DB/아키텍처 등 고위험 설계는 Powerful.
+- **절약:** 같은 작업의 점수를 낮춰 가벼운 모델을 우선 사용.
+- **품질:** 같은 작업의 점수를 높여 고성능 모델을 우선 사용.
+- **지정:** Fast/Balanced/Powerful을 수동으로 강제할 수 있어.
+- **자동 상향:** 실행이 실패했다고 무조건 재시도하지 않아. 용량 부족, 타임아웃, 모델 이용 불가와 같은 일시적 모델 오류만 상위 등급으로 최대 설정 횟수(0~2회)만큼 재시도해.
+- **선택 근거:** 작업 상세 패널과 로그에 선택 모델과 이유가 표시돼.
 
-### Run on Windows
-1. Install Node.js 20+ and Git.
-2. Install and sign in to Codex CLI using your own account.
-3. Extract the source bundle.
-4. Run `시작하기.bat` or `npm start`.
-5. Access the loopback URL shown in the server output.
+### 중요: Fast / Balanced / Powerful은 모델 이름이 아닌 **등급**이야
 
-**Security:** Local development tool; do not expose the server directly to the public internet. Review Codex-generated changes before approving.
+Codex 모델 목록은 설치 버전과 계정에 따라 달라지므로, 임의의 모델 이름을 고정해 두지 않았어. **⚙ 모델 설정** 버튼에서 설치된 Codex CLI가 지원하는 모델 ID를 각 등급에 직접 입력해. ID를 비워 두면 `--model` 옵션 없이 Codex CLI의 기본 모델로 실행돼. 세 칸을 모두 비워 두면 등급 결정은 기록되지만 실제 모델 구분 없이 CLI 기본 모델로 실행된다는 점에 주의해.
 
-This repository was initialized from the MESH Codex Studio v0.3 release artifact.
+### 사용법
+
+1. Windows에서 `시작하기.bat` 실행 (Node.js 20+, Git, Codex CLI 설치·로그인 필요)
+2. 프로젝트 폴더 연결. 보호된 Git 작업에는 깨끗한 작업 트리가 필요해.
+3. COMMAND CENTER의 모델 정책을 균형/절약/품질 중 선택.
+4. ⚙ 모델 설정에서 Fast/Balanced/Powerful 모델 ID를 입력하고 저장.
+5. 작업 실행 → 작업 노드를 클릭해 MODEL ROUTING과 로그 확인 → 결과 미리보기 → 승인 또는 폐기.
+
+### 제한과 보안
+
+- 별도 OpenAI API 키를 쓰지 않고 로컬의 Codex CLI 로그인 상태를 사용해. **Codex 구독 사용량은 소모돼.**
+- 모델 정책은 간단한 결정 규칙으로 구현되어 있어. 실행 전 전체 코드의 복잡도를 완벽하게 예측하는 AI 분류는 아니야.
+- 자동 재시도는 같은 작업을 반복할 수 있어서 작업 공간을 검토하고, 가능하면 변경 승인 전 테스트해.
+- 승인 전 코드는 Git worktree에서만 변경돼. 외부 프로그램/파일이나 네트워크에 대한 에이전트의 모든 영향을 완전히 차단하는 것은 아니야.
+- 실제 Codex 로그인/모델 ID와 Windows 환경에서의 E2E 실행은 사용자 PC에서 확인해야 해. 포함된 통합 테스트는 모의 Codex를 사용해.
+
+---
+
+# MESH Codex Studio v0.2 — Git 보호 · 에이전트 채팅 · 변경 승인
+
+로컬 Windows PC에서 **Codex CLI**를 실행하는 노드형 개발 대시보드야. Claude API나 OpenAI API 키를 직접 입력하지 않고, PC의 **Codex CLI 로그인**을 사용하도록 설계했어. 단, Codex 계정/구독 사용량 제한은 그대로 적용돼. 실제 계정 인증과 Windows UI 실행은 사용자 PC에서 확인해야 해.
+
+## 시작하기 (Windows)
+
+1. **Node.js 20 이상**, **Git**, **Codex CLI**가 설치돼 있어야 해. Node.js와 Git 설치 후 터미널을 새로 열어.
+2. 최초 1회 `Codex_설치_로그인.bat`을 실행해서 Codex CLI 설치/계정 로그인을 진행해. 기존에 로그인했다면 생략해도 돼.
+3. `시작하기.bat`을 실행하고 `http://127.0.0.1:4177`을 열어.
+4. 프로젝트의 **Git 저장소 루트 폴더**를 연결해. (Unity 프로젝트라면 `Assets`, `Packages`, `ProjectSettings`가 있는 루트 폴더.)
+5. 작업 전 변경 내용을 커밋해 `git status`가 깨끗한지 확인해. Git을 처음 쓰는 프로젝트라면 프로젝트 루트에서 `git init`, `git add`, 첫 커밋을 진행해야 보호 모드를 쓸 수 있어. **백업도 별도로 권장**해.
+6. **팀 작업** 또는 **단일 에이전트**로 실행해. AI가 작업을 마치면 **승인 대기**에서 파일 목록과 **실제 코드 변경 보기**를 확인한 뒤 승인하거나 폐기해.
+
+### AI 에이전트 채팅
+
+좌측 에이전트 이름이나 노드 클릭 → 우측 `AGENT CHAT`에서 메시지 입력 → 전송.
+
+- **상담만** (기본 체크): `read-only` Codex 실행. 프로젝트 파일을 수정하지 않아.
+- 체크 해제: 해당 에이전트에게 실제 구현 작업을 맡겨. Git 보호 작업 공간에서 실행되며 **승인 전 원본에 반영되지 않아**.
+- 대화 맥락은 최근 메시지 일부만 전달해. 토큰을 절약하기 위한 단순한 컨텍스트 방식이며, Codex 대화 세션을 완전히 유지하는 구조는 아니야.
+
+### Git 보호 방식
+
+- 변경 실행 시 새 임시 **Git worktree + mesh/job-… 브랜치**를 만들고 해당 복제 작업 공간에서 Codex가 실행돼.
+- 완료 후 파일 변경 목록과 diff 미리보기를 확인할 수 있어.
+- **승인:** 원본 HEAD가 시작 당시와 같고 변경 사항이 없는지 재확인한 후 Git fast-forward 방식으로 반영해.
+- **폐기:** 임시 worktree와 브랜치를 제거해. 원본은 건드리지 않아.
+- 복원력: 앱이 강제 종료되어 작업이 끊기면, 저장된 worktree가 남아 있을 때 승인 대기로 복구하도록 설계돼.
+- **Git 보호 없이 직접 수정 (비추천)** 옵션은 Git이 없는 실험용 폴더 등에서만 제한적으로 사용해. 직접 수정한 파일은 취소 시 자동 복구되지 않아.
+
+> **중요:** worktree는 Git에서 원본과 변경을 분리할 뿐, 악성 명령을 완전히 막는 보안 컨테이너가 아니야. Codex에 실행 권한을 줄 때는 신뢰하는 저장소만 지정하고, 중요한 시스템 명령·비밀키·네트워크 접근은 별도로 통제해야 해.
+
+## 새로 추가된 기능 (v0.2)
+
+- Git worktree를 통한 **원본 분리 실행**, 깔끔한 Git 상태 확인, 승인/폐기
+- **변경 파일 리스트 + Git diff 미리보기** (최대 60KB; 큰 파일/바이너리는 생략될 수 있음)
+- 에이전트별 채팅 이력, **읽기 전용 상담 모드** / 실제 수정 지시 모드
+- 오류와 비정상 종료에 대한 작업 상태 복구 보강
+- Codex 실행 제한 시간 (작업 1회당 30분), 브라우저 Origin 검사, 보안 응답 헤더
+- 위험한 Git 비보호 실행은 별도 체크와 경고창 필요
+- 테스트 9개: 기존 기능, Git 격리·승인·폐기, 모의 Codex 실행
+
+## 작동 구조
+
+`브라우저 UI ↔ 로컬 Node.js 서버 ↔ Codex CLI` / `Git worktree ↔ 원본 Git 저장소`
+
+- 기본 URL: `127.0.0.1:4177` (외부 네트워크에 바인딩되지 않음).
+- 기술: Node.js 내장 HTTP/SSE, HTML/CSS/JS, Node 내장 모듈과 Git CLI; `npm install` 불필요.
+- 기록: `.mesh-state.json`에 로컬 저장돼. **요청 내용과 AI 출력이 평문으로 저장**되므로 비밀번호·토큰·개인정보를 입력하지 마.
+- 동시 작업: Codex 호출은 순차 실행이 기본이야. 노드 7개가 각각 독립적으로 동시에 구동하는 건 아니야.
+- 환경변수에서 주요 API 키를 제거해 Codex 자식 프로세스에 전달하지만, 로컬 사용자 Codex 인증 상태와 구성에 따라 실제 사용 정책이 달라질 수 있어.
+
+## 아직 구현하지 않은 것
+
+- Loomit/Supabase 직접 동기화, GitHub OAuth, PR 자동 생성 및 원격 서버 배포
+- 여러 에이전트의 실제 병렬 실행, 모델별 세부 설정, 폴더 선택 GUI
+- 브라우저에서 Unity Editor 시각 제어, 자동 플레이 테스트
+- 원격 PC 접속/모바일 제어 (의도적으로 비활성화)
+- 진짜 격리된 VM/컨테이너 수준의 명령 보안
+
+## 개발·테스트
+
+```sh
+node --version
+codex login status
+npm test
+npm start
+```
+
+**검증한 환경:** 이 배포본의 자동 테스트는 Linux/Node.js v22에서 **9/9 통과**했어. 실제 Windows/Codex 계정, Unity Editor 프로젝트에 대한 실행은 별도로 검증하지 못했어.
+
+## 오류 해결
+
+- `Git 저장소가 필요해`: 프로젝트 루트에 Git 초기화/첫 커밋 진행.
+- `미커밋 변경`: 변경 사항을 커밋하거나 작업 트리 정리 후 재실행.
+- `Codex 로그인 필요`: `codex login` 또는 설치/로그인 배치파일 실행.
+- `Git fast-forward 실패`: 원본 브랜치 변경 또는 미커밋 파일 여부를 확인. 무조건 강제 병합하지 않아.
+- 포트 충돌: Windows PowerShell에서 `$env:MESH_PORT=4180; node server.js` 후 4180 포트로 접속.
+- 이전 v0.1의 `.mesh-state.json`은 가능한 범위에서 불러오지만, 중요 기록은 먼저 복사해 둬.

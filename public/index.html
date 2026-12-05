@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0d1015">
+  <title>MESH — Codex Development Studio</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark"><span></span><span></span><span></span><span></span></div><div><b>MESH</b><small>CODEX DEVELOPMENT STUDIO</small></div></div>
+    <div class="side-label">WORKSPACE <span class="side-counter">01</span></div>
+    <section class="workspace-card">
+      <div class="row spread"><span class="micro-label">ACTIVE PROJECT</span><span class="icon-project">⌘</span></div>
+      <div class="project-title" id="projectName">프로젝트 없음</div>
+      <div class="project-path" id="projectPathLabel">먼저 작업 폴더를 선택해.</div>
+      <button class="subtle-btn full" id="projectChange">프로젝트 폴더 설정 <span>↗</span></button>
+    </section>
+    <div class="side-label" style="margin-top:33px">ORGANIZATION <span class="side-counter">07</span></div>
+    <div id="agentList" class="agent-list"></div>
+    <div class="sidebar-bottom">
+      <div class="engine-row"><span class="pulse-dot" id="engineDot"></span><div><b id="engineStatus">Codex 연결 확인 중</b><small id="engineDetail">ChatGPT 계정으로 로그인해.</small></div><button id="engineRefresh" class="refresh" title="연결 재확인">↻</button></div>
+      <div class="sidebar-footer">LOCAL FIRST <span>·</span> API KEY FREE <span>·</span> v0.2</div>
+    </div>
+  </aside>
+  <div class="main-stack">
+    <header class="topbar">
+      <div class="breadcrumbs"><span>WORKSPACE</span><span class="crumb-slash">/</span><b>Agent Network</b></div>
+      <div class="header-actions"><div class="connection" id="connectionLabel"><i></i><span>실시간 연결</span></div><div class="header-divider"></div><button class="icon-btn" id="resetView" title="노드 화면 초기화">⌖</button></div>
+    </header>
+    <main class="center">
+      <div class="center-top"><div><div class="eyebrow"><span class="eyebrow-line"></span> OPERATIONS GRAPH</div><h1>Development <span>Network</span></h1><div class="subcopy">누가 지시하고, 무엇을 실행하는지. 모든 개발 흐름을 한눈에.</div></div><div class="active-count"><div><span class="active-number" id="runningCount">00</span><small>RUNNING</small></div><div class="count-rule"></div><div><span class="active-number muted" id="finishedCount">00</span><small>COMPLETED</small></div></div></div>
+      <section class="graph-section">
+        <div class="graph-toolbar"><div class="graph-pill"><span class="live-spark"></span><span id="graphCaption">ORG CHART / 7 AGENTS</span></div><div class="canvas-actions"><button id="fitGraph" title="화면에 맞춤">⊞ <span>맞춤</span></button><div class="zoom-actions"><button id="zoomOut" title="축소">−</button><b id="zoomLabel">100%</b><button id="zoomIn" title="확대">+</button></div></div></div>
+        <div id="graphViewport" class="graph-viewport"><div class="graph-grid"></div><div id="graphContent" class="graph-content"><svg id="graphEdges" xmlns="http://www.w3.org/2000/svg"></svg><div id="graphNodes" class="graph-nodes"></div></div><div class="graph-help">드래그해서 이동 · 휠로 확대/축소 · 노드 클릭해서 상세 보기</div></div>
+      </section>
+      <section class="console-section"><div class="console-header"><div><span class="console-symbol">⌁</span><b>ACTIVITY STREAM</b><span class="console-count" id="logCount">0 EVENTS</span></div><div class="console-controls"><button id="clearLog" title="선택 해제">현재 선택 해제</button><span class="console-live"><i></i> LIVE</span></div></div><div class="review-pane hidden" id="reviewPane"><div class="review-head"><b>CHANGE REVIEW · 반영 전 검토</b><span id="reviewBranch"></span></div><pre id="reviewFiles"></pre><button class="review-preview-btn" id="previewChanges">실제 코드 변경 보기 ↓</button><pre class="review-diff hidden" id="reviewDiff"></pre><div class="review-buttons"><button id="rejectChanges" class="secondary-btn">변경 폐기</button><button id="approveChanges" class="primary-btn">변경 승인 · 원본 반영</button></div></div><div class="console-body" id="activityLog"><div class="empty-console">아직 실행 기록이 없어. 아래에서 첫 개발 지시를 내려봐.</div></div></section>
+    </main>
+    <section class="composer"><div class="composer-title"><div><i class="composer-glow"></i><b>COMMAND CENTER</b><span id="modeHint">총괄 에이전트가 업무를 분해하고 순서대로 실행해.</span></div><span class="cmd-kbd">⌘ RUN</span></div><div class="composer-inner"><textarea id="prompt" placeholder="예: Unity 프로젝트에 인벤토리 시스템을 구현해. 아이템 추가·삭제, ScriptableObject 데이터 구조, UI 갱신, 테스트까지 맡겨줘." rows="2"></textarea><div class="composer-bottom"><div class="options"><label class="unsafe-opt"><input type="checkbox" id="allowUnsafe"> Git 보호 없이 직접 수정 (비추천)</label><label>실행 방식 <select id="runMode"><option value="team">팀 작업 · 자동 분업</option><option value="direct">단일 에이전트 · 절약</option></select></label><label id="directAgentBox" class="hidden">담당 <select id="directAgent"></select></label></div><div class="routing-controls"><label>모델 정책 <select id="routingStrategy"><option value="balanced">균형</option><option value="economy">절약</option><option value="quality">품질</option></select></label><label>지정 <select id="routingTier"><option value="auto">자동</option><option value="fast">Fast</option><option value="balanced">Balanced</option><option value="powerful">Powerful</option></select></label><button type="button" class="routing-settings-btn" id="routingSettingsToggle">⚙ 모델 설정</button></div><div class="submit-group"><button class="stop-btn hidden" id="cancelJob">■ 작업 중단</button><button class="run-btn" id="runJob"><span>지시 실행</span><span class="run-arrow">↗</span></button></div></div></div></section>
+  </div>
+  <section id="routingPanel" class="routing-panel hidden"><strong>MODEL ROUTING · 모델별 Codex CLI 이름</strong><p>비워 두면 해당 등급에서도 Codex CLI 기본 모델을 사용해. CLI에서 사용 가능한 모델 이름을 직접 입력해.</p><div class="routing-models"><label>Fast <input id="modelFast" placeholder="모델 ID (선택)"></label><label>Balanced <input id="modelBalanced" placeholder="모델 ID (선택)"></label><label>Powerful <input id="modelPowerful" placeholder="모델 ID (선택)"></label></div><label><input type="checkbox" id="autoEscalate" checked> 일시적인 모델 오류에 한해 상위 모델 재시도</label><label>최대 상향 <select id="maxEscalations"><option value="0">0회</option><option value="1" selected>1회</option><option value="2">2회</option></select></label><button id="saveRouting" class="primary-btn">모델 정책 저장</button></section>
+  <aside class="inspector"><div class="inspector-head"><div class="inspector-label">INSPECTOR</div><div class="inspector-sub">선택한 에이전트 / 작업 정보</div></div><div id="inspectorBody" class="inspector-body"><div class="empty-inspector"><div class="empty-graphic">⌘</div><b>노드를 선택해 봐</b><p>에이전트의 담당 업무와 실행 기록, 연결 관계를 확인할 수 있어.</p></div></div><div class="agent-chat"><div class="chat-title">AGENT CHAT <span>선택한 담당자에게 지시</span></div><div class="chat-transcript" id="chatTranscript">왼쪽에서 에이전트를 선택해.</div><label class="chat-mode"><input type="checkbox" id="chatAskOnly" checked> 상담만 (파일 수정 없음)</label><textarea id="chatMessage" placeholder="선택한 에이전트에게 메시지…" rows="2"></textarea><button id="chatSend" class="primary-btn">담당자에게 전송 ↗</button></div><div class="job-history"><div class="history-title"><b>RECENT JOBS</b><span id="historyCount">00</span></div><div id="jobList" class="job-list"><div class="history-empty">진행한 작업이 없어.</div></div></div></aside>
+</div>
+<div class="modal-backdrop hidden" id="projectModal"><div class="dialog"><div class="dialog-icon">⌘</div><h2>프로젝트 연결</h2><p>Codex가 실제로 코드를 수정할 <strong>내 PC의 폴더 경로</strong>를 입력해. Unity 프로젝트 루트(Assets 폴더가 있는 곳)를 선택하면 돼.</p><label class="field-label" for="projectInput">LOCAL DIRECTORY</label><input id="projectInput" placeholder="예: C:\Users\me\Projects\Eden" autocomplete="off"><div class="dialog-note">🔒 서버는 내 컴퓨터(127.0.0.1)에서만 열려. 파일을 변경하므로 Git 커밋이나 백업 후 실행하는 걸 권장해.</div><div class="dialog-actions"><button id="projectCancel" class="secondary-btn">취소</button><button id="projectSave" class="primary-btn">연결하기 ↗</button></div></div></div>
+<div id="toast" class="toast hidden"></div>
+<script src="/app.js" type="module"></script>
+</body>
+</html>

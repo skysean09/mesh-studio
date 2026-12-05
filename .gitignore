@@ -1,0 +1,8 @@
+node_modules/
+.mesh-state.json
+.mesh-state.json.tmp
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
