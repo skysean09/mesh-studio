@@ -29,3 +29,10 @@
 
 /* v0.3 · Model routing controls */
 .routing-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.routing-controls label{display:flex;align-items:center;gap:6px}.routing-controls select,.routing-panel select,.routing-panel input:not([type=checkbox]){color:#e9edff;background:#171c2b;border:1px solid #333b53;border-radius:8px;padding:7px;font:inherit;max-width:180px}.routing-settings-btn{background:#212b45;color:#abc0ff;border:1px solid #415480;border-radius:9px;padding:7px 10px;cursor:pointer}.routing-panel{position:fixed;z-index:60;bottom:128px;left:calc(50% - 265px);width:min(530px,92vw);max-height:80vh;overflow-y:auto;background:#141924;color:#eaf0ff;border:1px solid #3b4f7d;box-shadow:0 12px 50px #000a;border-radius:16px;padding:22px;display:grid;gap:14px}.routing-panel.hidden{display:none}.routing-panel p{color:#a5afc8;font-size:13px;line-height:1.6;margin:0}.routing-models{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.routing-models label{display:flex;flex-direction:column;gap:6px;font-size:12px}.routing-models input{width:100%;box-sizing:border-box}.routing-panel>label{display:flex;align-items:center;gap:9px;font-size:13px}@media(max-width:740px){.routing-models{grid-template-columns:1fr}.routing-panel{left:4vw;bottom:78px}}
+
+/* Browser-only GitHub Pages workspace */
+#pagesModeBanner{position:fixed;inset:0 0 auto 0;height:36px;z-index:100;background:#19233a;color:#b9cafa;border-bottom:1px solid #38528a;display:flex;align-items:center;justify-content:center;gap:10px;font-size:11px;font-weight:750;letter-spacing:.2px}
+#pagesModeBanner span{color:#7890ce}
+body.pages-mode #app{height:calc(100dvh - 36px);margin-top:36px}
+body.pages-mode .dialog-note{color:#9faece}
+@media(max-width:650px){#pagesModeBanner{font-size:9px;gap:5px;padding:0 5px;text-align:center}}

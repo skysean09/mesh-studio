@@ -1,3 +1,46 @@
+
+const PAGES_MODE = location.hostname.endsWith(".github.io");
+const PAGES_STORAGE = "mesh-studio-pages-workspace-v1";
+const PAGES_ROLES = [
+{id:"lead",name:"총괄 디렉터",short:"LEAD",group:"Leadership",title:"Engineering Director",tint:"#d8b6fb",description:"작업 목표와 순서를 조율"},
+{id:"arch",name:"시스템 아키텍트",short:"ARCH",group:"Design",title:"System Architect",tint:"#82baff",description:"시스템 구조와 설계 검토"},
+{id:"unity",name:"Unity 엔지니어",short:"UNITY",group:"Implementation",title:"Unity / C# Engineer",tint:"#8bdbc6",description:"게임 로직과 Unity 구현 계획"},
+{id:"frontend",name:"프론트엔드 엔지니어",short:"FRONT",group:"Implementation",title:"Frontend Engineer",tint:"#fad08b",description:"UI와 웹 프론트엔드 구현 계획"},
+{id:"backend",name:"백엔드 엔지니어",short:"BACK",group:"Implementation",title:"Backend Engineer",tint:"#a1adfa",description:"API와 데이터 구조 구현 계획"},
+{id:"qa",name:"테스트 엔지니어",short:"QA",group:"Verification",title:"QA / Test Engineer",tint:"#fab0af",description:"테스트 항목과 검증 계획"},
+{id:"review",name:"코드 리뷰어",short:"REVIEW",group:"Verification",title:"Code Reviewer",tint:"#92dfa6",description:"최종 검토와 코드 품질 점검"}
+];
+function pagesDefaultState(){
+ return {roles:PAGES_ROLES,jobs:[],projectPath:"MESH Workspace",busy:false,selectedJobId:null,conversations:{},
+ routing:{strategy:"balanced",manualTier:"auto",autoEscalate:true,maxEscalations:1,models:{fast:"",balanced:"",powerful:""}}};
+}
+function pagesSave(){try{localStorage.setItem(PAGES_STORAGE,JSON.stringify({projectPath:state.projectPath,jobs:state.jobs,selectedJobId:state.selectedJobId,conversations:state.conversations,routing:state.routing}))}catch{}}
+function pagesLoad(){
+ const def=pagesDefaultState();
+ try{const saved=JSON.parse(localStorage.getItem(PAGES_STORAGE)||"{}");return {...def,...saved,roles:PAGES_ROLES,busy:false,jobs:Array.isArray(saved.jobs)?saved.jobs:[],conversations:saved.conversations||{}}}catch{return def}
+}
+async function pagesApi(route,payload={}){
+ if(route==="project"){state.projectPath=String(payload.path||"MESH Workspace").slice(0,120);pagesSave();return {ok:true}}
+ if(route==="routing"){state.routing=payload;pagesSave();return {routing:state.routing}}
+ if(route==="select"){state.selectedJobId=payload.jobId;pagesSave();return {ok:true}}
+ if(route==="jobs"){
+  const now=new Date().toISOString(),id="plan-"+Date.now(),prompt=String(payload.prompt||"").slice(0,5000);
+  const mode=payload.mode==="direct"?"direct":"team";
+  const taskSpecs=mode==="direct"?[{id:"task-"+Date.now(),agentId:payload.agentId||"frontend",title:"작업 계획",description:prompt,deps:[]}]:[
+   {id:"plan",agentId:"lead",title:"요구사항 정리",description:prompt,deps:[]},
+   {id:"architecture",agentId:"arch",title:"구조 및 구현 범위 정리",description:"데이터와 작업 흐름 구성",deps:["plan"]},
+   {id:"implementation",agentId:"frontend",title:"화면 및 기능 구현",description:"인터페이스와 사용자 동작 정의",deps:["architecture"]},
+   {id:"verification",agentId:"qa",title:"테스트 항목 검토",description:"완료 기준과 테스트 확인",deps:["implementation"]},
+   {id:"review",agentId:"review",title:"최종 검토",description:"변경사항과 남은 작업 확인",deps:["verification"]}
+  ];
+  const tasks=taskSpecs.map(t=>({...t,status:"queued",createdAt:now,lastActivity:"사용자가 직접 진행 상태를 관리할 수 있어.",logs:[]}));
+  const job={id,mode,prompt,createdAt:now,status:"queued",tasks,logs:[{at:now,kind:"info",agentId:"lead",text:"웹 작업 보드에 계획을 저장했어. Codex는 실행되지 않았어."}]};
+  state.jobs.unshift(job);state.selectedJobId=id;pagesSave();return {jobId:id};
+ }
+ if(route==="agent-chat"){const agent=payload.agentId;state.conversations[agent]??=[];state.conversations[agent].push({who:"user",text:String(payload.message||"").slice(0,3000)});pagesSave();return {ok:true}}
+ if(route==="review"||route==="cancel")throw Error("웹 작업 보드에서는 실제 Codex 작업을 실행하지 않아.");
+ throw Error("웹 모드에서는 지원하지 않는 동작이야.");
+}
 const $ = (sel) => document.querySelector(sel);
 const els = {
   projectName:$('#projectName'),projectPathLabel:$('#projectPathLabel'),projectModal:$('#projectModal'),projectInput:$('#projectInput'),
@@ -24,6 +67,7 @@ const nodeStatus=(id)=>{
 };
 function toast(message){const t=$('#toast');t.textContent=message;t.classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add('hidden'),4400)}
 async function api(route,payload){
+  if(PAGES_MODE)return pagesApi(route,payload);
   const r=await fetch('/api/'+route,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   let data;try{data=await r.json()}catch{throw Error('서버 응답을 읽을 수 없어.')}
   if(!r.ok)throw Error(data.error||'요청 실패');return data;
@@ -69,6 +113,17 @@ function renderInspector(){
   const entries=t?.logs?.slice(-9).reverse()||[];
   els.inspectorBody.innerHTML=`<div class="inspect-kicker">${isTask?'TASK INSPECTOR':'AGENT INSPECTOR'} / ${escapeHtml(r.group.toUpperCase())}</div><div class="inspect-icon" style="--agent:${r.tint}">${escapeHtml(r.short.slice(0,2))}</div><h2 class="inspect-title">${escapeHtml(r.name)}</h2><div class="inspect-subtitle">${escapeHtml(r.title)}</div><div class="inspect-status"><span>현재 상태</span><span>${shortStatus[status]||'대기'}</span></div><div class="inspect-divider"></div><div class="inspect-heading">RESPONSIBILITY</div><div class="inspect-desc">${escapeHtml(t?.description||r.description)}</div>${t?`<div class="inspect-divider"></div><div class="inspect-heading">ASSIGNED TASK</div><div class="inspect-desc">${escapeHtml(t.title)}</div>`:''}${t?.selectedTier?`<div class="inspect-divider"></div><div class="inspect-heading">MODEL ROUTING</div><div class="inspect-desc">${escapeHtml(t.selectedTier.toUpperCase())} · ${escapeHtml(t.selectedModel||'기본 모델')}<br>${escapeHtml(t.modelReason||'')}</div>`:''}${t?.result?`<div class="inspect-divider"></div><div class="inspect-heading">CODEX RESULT</div><div class="inspect-desc">${escapeHtml(t.result)}</div>`:''}<div class="inspect-divider"></div><div class="inspect-heading">RECENT ACTIVITY</div><div class="inspect-logs">${entries.length?entries.map(l=>`<div class="inspect-log"><small>${dateTime(l.at)} · ${escapeHtml(l.kind)}</small>${escapeHtml(l.text)}</div>`).join(''):'<div class="inspect-desc">기록 없음</div>'}</div>${!state.busy?`<button class="inspect-action" id="assignAgent">이 에이전트에게 직접 작업 지시 ↗</button>`:''}`;
   $('#assignAgent')?.addEventListener('click',()=>{els.runMode.value='direct';els.directAgentBox.classList.remove('hidden');els.directAgent.value=r.id;els.prompt.focus();toast(r.name+'에게 지시하도록 설정했어.')});
+  if(PAGES_MODE && selectedTask){
+    const button=document.createElement("button");button.className="inspect-action";button.style.marginTop="10px";
+    button.textContent=selectedTask.status==="done"?"✓ 완료됨 · 대기로 되돌리기":"✓ 이 작업 완료 표시";
+    button.addEventListener("click",()=>{
+      selectedTask.status=selectedTask.status==="done"?"queued":"done";
+      const job=activeJob();job.status=job.tasks.every(t=>t.status==="done")?"done":"queued";
+      job.logs.push({at:new Date().toISOString(),kind:"info",agentId:selectedTask.agentId,text:selectedTask.title+" — "+(selectedTask.status==="done"?"완료":"대기")+" (수동)"});
+      pagesSave();renderAll();
+    });els.inspectorBody.appendChild(button);
+  }
+
 }
 // Graph geometry is deterministic. Each card is a node and dependencies are drawn as directed links.
 function makeOrgGraph(){
@@ -174,6 +229,7 @@ function renderAll(reset=false){renderHeader();renderAgents();renderHistory();re
 function openProjectModal(){els.projectInput.value=state.projectPath||'';els.projectModal.classList.remove('hidden');els.projectInput.focus()}
 function closeProjectModal(){els.projectModal.classList.add('hidden')}
 async function loadStatus(){
+  if(PAGES_MODE){$('#engineDot').classList.remove('online');$('#engineStatus').textContent='웹 작업 보드 모드';$('#engineDetail').textContent='Codex 실행은 PC 서버 연결 필요';return;}
   try{const s=await (await fetch('/api/status')).json();$('#engineDot').classList.toggle('online',!!s.ready);$('#engineStatus').textContent=s.ready?'Codex 계정 연결됨':'Codex 로그인 필요';$('#engineDetail').textContent=clean(s.detail||'',75);}
   catch{$('#engineStatus').textContent='연결 확인 실패';$('#engineDetail').textContent='서버가 실행 중인지 확인해.';}
 }
@@ -187,8 +243,8 @@ async function submitJob(){
     const allowUnsafe=$('#allowUnsafe').checked;
     if(allowUnsafe&&!confirm('Git 보호 없이 프로젝트 원본을 직접 수정할 거야. 백업을 확인했어?'))return;
     const response=await api('jobs',{prompt,mode,agentId:els.directAgent.value,allowUnsafe,routing});
-    els.prompt.value='';nodeSelected='';toast(mode==='team'?'팀 작업을 시작했어.':'단일 Codex 작업을 시작했어.');
-    const s=await(await fetch('/api/state')).json();state=s;state.selectedJobId=response.jobId;renderAll(true);
+    els.prompt.value='';nodeSelected='';toast(PAGES_MODE?'작업 계획을 저장했어. 항목을 눌러 완료 표시할 수 있어.':mode==='team'?'팀 작업을 시작했어.':'단일 Codex 작업을 시작했어.');
+    const s=PAGES_MODE?state:await(await fetch('/api/state')).json();state=s;state.selectedJobId=response.jobId;renderAll(true);
   }catch(e){toast('실행 실패: '+e.message)}
 }
 function readRoutingForm(){return {strategy:$('#routingStrategy').value,manualTier:$('#routingTier').value,models:{fast:$('#modelFast').value.trim(),balanced:$('#modelBalanced').value.trim(),powerful:$('#modelPowerful').value.trim()},autoEscalate:$('#autoEscalate').checked,maxEscalations:Number($('#maxEscalations').value)};}
@@ -199,7 +255,7 @@ function bind(){
 
   $('#projectChange').addEventListener('click',openProjectModal);$('#projectCancel').addEventListener('click',closeProjectModal);
   els.projectModal.addEventListener('click',e=>{if(e.target===els.projectModal)closeProjectModal()});
-  $('#projectSave').addEventListener('click',async()=>{try{await api('project',{path:els.projectInput.value.trim()});closeProjectModal();const s=await(await fetch('/api/state')).json();state=s;renderAll();toast('프로젝트 폴더가 연결됐어.')}catch(e){toast(e.message)}});
+  $('#projectSave').addEventListener('click',async()=>{try{await api('project',{path:els.projectInput.value.trim()});closeProjectModal();const s=PAGES_MODE?state:await(await fetch('/api/state')).json();state=s;renderAll();toast(PAGES_MODE?'작업 공간 이름을 저장했어.':'프로젝트 폴더가 연결됐어.')}catch(e){toast(e.message)}});
   els.projectInput.addEventListener('keydown',e=>{if(e.key==='Enter')$('#projectSave').click()});
   $('#engineRefresh').addEventListener('click',loadStatus);
   els.runMode.addEventListener('change',()=>{els.directAgentBox.classList.toggle('hidden',els.runMode.value!=='direct');$('#modeHint').textContent=els.runMode.value==='direct'?'선택한 에이전트 한 명이 직접 작업해. 사용량을 아낄 수 있어.':'총괄 에이전트가 업무를 분해하고 순서대로 실행해.'});
@@ -226,7 +282,7 @@ function bind(){
     const message=$('#chatMessage').value.trim();if(!agent||!message)return toast('담당자를 선택하고 메시지를 입력해.');
     if(state.busy)return toast('진행 중인 작업이 끝나야 해.');
     const askOnly=$('#chatAskOnly').checked;const allowUnsafe=!askOnly&&$('#allowUnsafe').checked;if(allowUnsafe&&!confirm('Git 보호 없는 직접 수정이야. 계속할까?'))return;
-    try{await api('agent-chat',{agentId:agent,message,allowUnsafe,askOnly});$('#chatMessage').value='';toast('에이전트에게 작업을 전송했어.')}catch(e){toast(e.message)}
+    try{await api('agent-chat',{agentId:agent,message,allowUnsafe,askOnly});$('#chatMessage').value='';toast(PAGES_MODE?'메모를 저장했어. AI 답변은 PC 서버 연결 후 이용 가능해.':'에이전트에게 작업을 전송했어.')}catch(e){toast(e.message)}
   });
   $('#clearLog').addEventListener('click',()=>{nodeSelected='';renderInspector();renderAgents();renderChat();highlightNodes()});
   $('#fitGraph').addEventListener('click',fitGraph);$('#resetView').addEventListener('click',fitGraph);
@@ -240,10 +296,11 @@ function bind(){
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeProjectModal()});
 }
 async function init(){
-  try{state=await(await fetch('/api/state')).json()}catch(e){toast('로컬 서버에 연결할 수 없어. start.bat을 실행해.')}
+  if(PAGES_MODE){state=pagesLoad();document.body.insertAdjacentHTML('afterbegin','<div id="pagesModeBanner" role="status">MESH WEB WORKSPACE <span>·</span> 계획 관리 및 저장 가능 <span>·</span> 실제 Codex 실행은 PC 앱에서</div>');document.body.classList.add('pages-mode');$('#projectInput').placeholder='작업 공간 이름 (예: Project Eden)';$('#projectSave').textContent='이름 저장 ↗';$('#runJob span:first-child').textContent='계획 추가';$('#engineRefresh').title='웹 모드 상태';}else{try{state=await(await fetch('/api/state')).json()}catch(e){toast('로컬 서버에 연결할 수 없어. 시작하기.bat을 실행해.')}}
   els.directAgent.innerHTML=(state.roles||[]).map(r=>`<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)}</option>`).join('');
   els.directAgent.value='unity';syncRoutingForm();bind();renderAll(true);loadStatus();
-  if(!state.projectPath)setTimeout(openProjectModal,400);
+  if(!state.projectPath&&!PAGES_MODE)setTimeout(openProjectModal,400);
+  if(PAGES_MODE)return;
   const stream=new EventSource('/api/events');
   stream.addEventListener('state',e=>{try{const next=JSON.parse(e.data);const wasBusy=state.busy;state=next;renderAll();if(wasBusy&&!state.busy)loadStatus()}catch(err){console.error(err)}});
   stream.addEventListener('open',()=>els.connectionLabel.classList.remove('offline'));
